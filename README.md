@@ -25,7 +25,7 @@ A working ComfyUI installation is required. The included workflow uses native Co
 
 1. Clone or extract this repository into `ComfyUI/custom_nodes/ComfyUI-Testbench/`.
 2. Install the workflow dependencies listed below using ComfyUI Manager or their respective installation instructions.
-3. Restart ComfyUI.
+3. Restart ComfyUI. If upgrading the pre-release nodes, see [Upgrade from the pre-release version](#upgrade-from-the-pre-release-version) before restarting.
 4. Open the [LoRA Testbench workflow](workflows/lora_testbench.json) in ComfyUI.
 
 ### Workflow dependencies
@@ -126,7 +126,7 @@ The built-in presets are intended as a convenient starting point for SDXL-class 
 | Wide Landscape | 1344 × 768 |
 | Ultrawide Landscape | 1536 × 640 |
 
-To use your own presets, create or edit `lora_test_dimensions.json` alongside `lora_strength_sweep.py`. The file is a JSON array of label/value entries:
+To use your own presets, create `lora_test_dimensions.json` in the root of `ComfyUI-Testbench/` (alongside `__init__.py`). The file is a JSON array of label/value entries:
 
 ```json
 [
@@ -135,7 +135,7 @@ To use your own presets, create or edit `lora_test_dimensions.json` alongside `l
 ]
 ```
 
-A valid custom file replaces the default list rather than extending it. Width and height must be multiples of eight between 16 and 16384; these are input validation limits, not a guarantee that your model or hardware supports every size. Restart ComfyUI and refresh its interface after editing presets.
+A valid custom file replaces the default list rather than extending it. If no valid package-local file exists, Testbench checks for the older `custom_nodes/lora_test_dimensions.json` and then an optional KJNodes `custom_dimensions.json` before using built-in presets. An invalid file generates a server log warning and falls back to the next source. KJNodes is not required. Width and height must be multiples of eight between 16 and 16384; these are input validation limits, not a guarantee that your model or hardware supports every size. Restart ComfyUI and refresh its interface after editing presets.
 
 ## Troubleshooting
 
@@ -145,6 +145,48 @@ A valid custom file replaces the default list rather than extending it. Width an
 - **Unexpected prompt numbering:** Check the input connections in Matrix Prep rather than the visible node titles.
 - **Sweep starts partway through:** Reset the D2 XY Plot index before queueing.
 - **Stopping a sweep:** Clear the pending queue first, then interrupt the current generation.
+
+## Upgrade from the pre-release version
+
+The custom node IDs have changed to a stable `Testbench` namespace. Workflows created with the original unprefixed IDs need migration once; old IDs are deliberately not registered as aliases. Existing generated images are unaffected, but their embedded workflows still reference the original IDs.
+
+The strength list is now a required connected string input, not a widget on the matrix-preparation node. The supplied workflow already connects it to Global Test Settings.
+
+1. Export your latest workflow as canvas JSON while the old nodes are still installed.
+2. Replace the package files and **remove** the old `nodes/lora_strength_sweep.py`. If you have a separately installed standalone `lora_strength_sweep` custom node, remove it from the active `custom_nodes` directory after backing it up.
+3. From the Testbench repository, run the migration script against your export:
+
+   ```sh
+   python3 scripts/migrate_workflow.py old_workflow.json migrated_workflow.json
+   ```
+
+   This creates a new file and never overwrites the original. It preserves positions, connected slots, prompts, and settings. If a legacy strength widget is unconnected, connect a string primitive to it in the old workflow before migrating. The supplied example workflow has already been migrated.
+
+4. Restart ComfyUI, refresh your browser, and load the migrated workflow.
+5. Reset D2 XY Plot, run a small sweep, and confirm filenames and generated image settings.
+
+## Development
+
+The root `__init__.py` exports the node registry. Nodes are grouped by responsibility in `nodes/`:
+
+| Module | Responsibility |
+| --- | --- |
+| `sweep.py` | Strength-first LoRA sweep and decoding |
+| `prompts.py` | Prompt payloads, indexing, and negative prompt composition |
+| `resolution.py` | Shared resolution presets and validation |
+| `seeds.py` | Seed indexing |
+| `output.py` | Portable output filename formatting |
+| `settings.py` | Native VAE, sampler, and scheduler selectors |
+
+Keep serialized node IDs stable after publication. Display names and menu categories can be changed without renaming the serialized node ID. User-configurable values use widgets; internal processing inputs use sockets.
+
+Run the backend and workflow-structure regression tests with the standard Python library:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+The tests do not need ComfyUI, CUDA, models, or third-party node packs. Native loader and sampler interfaces are mocked; actual generation and frontend behavior still require a smoke test in ComfyUI.
 
 ## Scope and contributions
 
