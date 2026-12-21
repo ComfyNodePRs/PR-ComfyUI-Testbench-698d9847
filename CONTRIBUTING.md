@@ -77,7 +77,7 @@ Dependabot opens weekly PRs for GitHub Actions and the Python tooling requiremen
 
 Only stable `vMAJOR.MINOR.PATCH` tags are supported by the automated publishing workflow at present. Ordinary commits, PRs, and metadata-only changes do not publish. Never move or reuse a tag for a successfully published version: fix issues through a new release.
 
-The maintainer must configure the GitHub repository secret `REGISTRY_ACCESS_TOKEN` with a Comfy Registry publisher API key. Never put the token in the repository, logs, or workflow inputs. Only the publish job receives it. Configure a GitHub ruleset for release tags if additional contributors gain tag-push access.
+The maintainer must configure the GitHub repository secret `COMFYUI_REGISTRY_ACCESS_TOKEN` with a Comfy Registry publisher API key. Never put the token in the repository, logs, or workflow inputs. Only the publish job receives it. Configure a GitHub ruleset for release tags if additional contributors gain tag-push access.
 
 ## Reporting issues
 
