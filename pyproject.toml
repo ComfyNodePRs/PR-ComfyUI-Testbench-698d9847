@@ -17,6 +17,7 @@ Issues = "https://github.com/draven-sol/ComfyUI-Testbench/issues"
 [tool.comfy]
 PublisherId = "dravensol"
 DisplayName = "ComfyUI-Testbench"
+Icon = "https://raw.githubusercontent.com/draven-sol/ComfyUI-Testbench/main/assets/testbench-icon.png"
 
 [tool.ruff]
 target-version = "py310"
