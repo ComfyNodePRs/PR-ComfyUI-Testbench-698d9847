@@ -88,4 +88,4 @@ jobs:
             exit 1
           fi
           comfy --skip-prompt --no-enable-telemetry env
-          comfy --skip-prompt --no-enable-telemetry node publish --token "$REGISTRY_ACCESS_TOKEN"
+          comfy --skip-prompt --no-enable-telemetry node publish --token "$COMFYUI_REGISTRY_ACCESS_TOKEN"
