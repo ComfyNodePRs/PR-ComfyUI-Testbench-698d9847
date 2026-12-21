@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Testbench local configuration
+/lora_test_dimensions.json
+
+# Registry packaging output
+/node.zip

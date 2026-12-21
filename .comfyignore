@@ -1,0 +1,12 @@
+# Development and CI files
+/.github/
+/tests/
+/.gitignore
+
+# Local resolution overrides (keep the example JSON)
+/lora_test_dimensions.json
+
+# Developer documentation and tooling
+/CONTRIBUTING.md
+/requirements-dev.txt
+/requirements-release.txt

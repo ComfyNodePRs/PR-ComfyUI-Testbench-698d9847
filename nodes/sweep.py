@@ -7,22 +7,34 @@ import re
 class TestbenchLoraStrengthSweep:
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {
-            "filenames": ("STRING", {"forceInput": True}),
-            "strengths": ("STRING", {"forceInput": True, "tooltip": "Connect numeric strengths separated by commas, spaces or newlines. Blank uses 1.0."}),
-        }}
+        return {
+            "required": {
+                "filenames": ("STRING", {"forceInput": True}),
+                "strengths": (
+                    "STRING",
+                    {
+                        "forceInput": True,
+                        "tooltip": "Connect numeric strengths separated by commas, spaces or newlines. Blank uses 1.0.",
+                    },
+                ),
+            }
+        }
+
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("y_items",)
     FUNCTION = "expand"
     CATEGORY = "Testbench/LoRA"
-    DESCRIPTION = 'Expand filenames and numeric strengths in strength-first order.'
+    DESCRIPTION = "Expand filenames and numeric strengths in strength-first order."
 
     def expand(self, filenames, strengths):
         files = [f.strip() for f in filenames.splitlines() if f.strip()]
         if not files:
             raise ValueError(
                 "LoRA Strength Sweep: No LoRA filenames received. "
-                "Check the input directory, filename filter, and filename node connection."
+                "In the Testbench workflow, check Global Test Settings > LoRA directory. "
+                "Ensure the directory exists, contains matching LoRA files (normally .safetensors), "
+                "and the LoRA File Discovery output is connected to the sweep. "
+                "If using this node independently, check the filename source and its filter."
             )
         values = self.parse_strengths(strengths)
         return ("\n".join(f"{f}|{v}" for v in values for f in files),)
@@ -45,8 +57,11 @@ class TestbenchLoraStrengthSweep:
             try:
                 value = float(token)
             except ValueError:
-                hint = ("Use decimals instead of percentages (e.g. 0.8 instead of 80%). "
-                        if "%" in token else "")
+                hint = (
+                    "Use decimals instead of percentages (e.g. 0.8 instead of 80%). "
+                    if "%" in token
+                    else ""
+                )
                 raise ValueError(
                     f"LoRA Strength Sweep: Invalid strength entry {index}: {shown}. "
                     f"{hint}Enter numbers separated by commas, spaces, or newlines "
@@ -66,11 +81,12 @@ class TestbenchLoraStrengthDecode:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"item": ("STRING", {"forceInput": True})}}
+
     RETURN_TYPES = ("STRING", "FLOAT", "STRING")
     RETURN_NAMES = ("filename", "strength", "strength_text")
     FUNCTION = "decode"
     CATEGORY = "Testbench/LoRA"
-    DESCRIPTION = 'Split a sweep item into its LoRA filename and numeric strength.'
+    DESCRIPTION = "Split a sweep item into its LoRA filename and numeric strength."
 
     def decode(self, item):
         try:
@@ -79,5 +95,7 @@ class TestbenchLoraStrengthDecode:
             if not filename.strip() or not math.isfinite(value):
                 raise ValueError("Expected a filename and finite strength")
         except (AttributeError, ValueError) as exc:
-            raise ValueError("LoRA Strength Decode: Expected a filename|strength item from LoRA Strength Sweep.") from exc
+            raise ValueError(
+                "LoRA Strength Decode: Expected a filename|strength item from LoRA Strength Sweep."
+            ) from exc
         return (filename, value, str(value))

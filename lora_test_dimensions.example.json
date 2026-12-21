@@ -1,0 +1,38 @@
+[
+  {
+    "label": "Tall Full Body",
+    "value": "640 x 1536"
+  },
+  {
+    "label": "Full Body",
+    "value": "768 x 1344"
+  },
+  {
+    "label": "Portrait",
+    "value": "832 x 1216"
+  },
+  {
+    "label": "Short Portrait",
+    "value": "896 x 1152"
+  },
+  {
+    "label": "Square",
+    "value": "1024 x 1024"
+  },
+  {
+    "label": "Short Landscape",
+    "value": "1152 x 896"
+  },
+  {
+    "label": "Landscape",
+    "value": "1216 x 832"
+  },
+  {
+    "label": "Wide Landscape",
+    "value": "1344 x 768"
+  },
+  {
+    "label": "Ultrawide Landscape",
+    "value": "1536 x 640"
+  }
+]

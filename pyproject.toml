@@ -1,0 +1,30 @@
+[project]
+name = "testbench"
+version = "0.1.0"
+description = "Reusable nodes and workflows for systematic LoRA and model testing in ComfyUI."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = []
+authors = [{ name = "dravensol" }]
+keywords = ["comfyui", "lora", "testing", "model-evaluation"]
+
+[project.urls]
+Repository = "https://github.com/draven-sol/ComfyUI-Testbench"
+Documentation = "https://github.com/draven-sol/ComfyUI-Testbench#readme"
+Issues = "https://github.com/draven-sol/ComfyUI-Testbench/issues"
+
+[tool.comfy]
+PublisherId = "dravensol"
+DisplayName = "ComfyUI-Testbench"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
