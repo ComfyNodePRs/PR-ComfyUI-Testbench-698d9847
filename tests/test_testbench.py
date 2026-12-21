@@ -197,7 +197,7 @@ class ResolutionTests(unittest.TestCase):
             (root.parent / "lora_test_dimensions.json").write_text(legacy_data, encoding="utf-8")
             for name in ("comfyui-kjnodes", "ComfyUI-KJNodes"):
                 legacy = root.parent / name
-                legacy.mkdir()
+                legacy.mkdir(exist_ok=True)
                 (legacy / "custom_dimensions.json").write_text(legacy_data, encoding="utf-8")
             (root / "lora_test_dimensions.example.json").write_text(legacy_data, encoding="utf-8")
             with patch.object(resolution, "__file__", str(root / "nodes" / "resolution.py")):
