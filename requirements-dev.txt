@@ -1,0 +1,2 @@
+# Development only. Testbench itself has no extra pip dependencies.
+ruff==0.17.8

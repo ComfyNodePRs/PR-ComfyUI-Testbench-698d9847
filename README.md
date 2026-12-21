@@ -1,5 +1,7 @@
 # ComfyUI-Testbench
 
+[![Tests](https://github.com/draven-sol/ComfyUI-Testbench/actions/workflows/tests.yml/badge.svg)](https://github.com/draven-sol/ComfyUI-Testbench/actions/workflows/tests.yml)
+
 A collection of custom nodes and workflows for systematic, reproducible testing in ComfyUI.
 
 The first included workflow, **LoRA Testbench**, automates comparisons across LoRA training checkpoints, strengths, prompts, seeds, and image resolutions. It is intended for evaluating trained LoRAs, comparing revisions, identifying overtraining, and determining how well a LoRA responds to different prompts and strengths without manually reconfiguring a workflow for each test.
@@ -21,12 +23,22 @@ The focus is on evaluation rather than producing polished final images. The supp
 
 ## Installation
 
-A working ComfyUI installation is required. The included workflow uses native ComfyUI subgraphs, so a version supporting subgraphs is needed.
+A working, up-to-date ComfyUI installation is required. The supplied workflow uses native subgraphs, reroutes, and native widgets; older frontends may not load or edit it correctly. The Python helper nodes require no additional pip packages.
 
-1. Clone or extract this repository into `ComfyUI/custom_nodes/ComfyUI-Testbench/`.
-2. Install the workflow dependencies listed below using ComfyUI Manager or their respective installation instructions.
-3. Restart ComfyUI. If upgrading the pre-release nodes, see [Upgrade from the pre-release version](#upgrade-from-the-pre-release-version) before restarting.
-4. Open the [LoRA Testbench workflow](workflows/lora_testbench.json) in ComfyUI.
+From your ComfyUI installation directory:
+
+```sh
+cd custom_nodes
+git clone https://github.com/draven-sol/ComfyUI-Testbench.git
+```
+
+Alternatively, extract the repository so its root `__init__.py` is at `ComfyUI/custom_nodes/ComfyUI-Testbench/__init__.py`.
+
+1. Install the three workflow dependencies listed below through ComfyUI Manager or their respective installation instructions.
+2. Restart ComfyUI and refresh the browser.
+3. Open the [LoRA Testbench workflow](workflows/lora_testbench.json) in ComfyUI.
+
+For existing installations, back up customized workflows and local resolution presets before updating. After updating the node package, restart ComfyUI, refresh the browser, and load the matching supplied workflow as a fresh file rather than reusing an older open tab.
 
 ### Workflow dependencies
 
@@ -42,14 +54,33 @@ These dependencies are used by the supplied workflow. The Testbench Python helpe
 
 ### Quick start
 
-1. Select a base checkpoint compatible with the LoRAs you want to test.
-2. In **Global Test Settings**, enter the directory containing your LoRA files. This is a path on the machine running ComfyUI, not necessarily the machine running your browser. The workflow uses this same path for file discovery and loading.
-3. Set the strengths, seed count, initial seed, global resolution, and sampling parameters.
-4. Populate the prompt boxes you want to test. Leave unused positive prompts empty. Set local negative prompts or resolution overrides as needed.
-5. Leave the VAE selector on **Use checkpoint VAE**, or choose an external VAE if required.
-6. Reset the D2 XY Plot index before starting a new sweep. Enable its auto-queue option and queue the workflow.
+1. In **Model Loader**, select a base checkpoint compatible with the LoRAs you want to test. Leave the VAE selector on **Use checkpoint VAE** unless you have a reason to override it.
+2. In **Global Test Settings**, enter the **LoRA directory** containing the files to test. This is a directory on the machine running ComfyUI, not necessarily the machine running your browser. The same path is used for file discovery and LoRA loading. A trailing slash is not required.
+3. Set your global resolution, strengths, **Seed Count**, initial seed, steps, CFG, sampler, scheduler, and any global negative prompt. Seed Count is the number of seeds generated and reused for every test combination.
+4. Populate the prompt boxes you want to test. Leave unused positive prompts empty. Set local negative prompts and per-prompt resolution overrides as needed.
+5. In **Test Matrix**, reset the D2 XY Plot index before starting a new sweep. Enable its auto-queue option and click **Run** once.
 
-The file discovery node is configured to find `.safetensors` files. A dedicated testing directory makes it easy to control which LoRAs are included without moving or modifying your primary model collection.
+Start with a small batch: one or two LoRAs, one or two active prompts, and one seed. Confirm your output files and settings before queuing a larger matrix. The **Save** group uses ComfyUI's normal image output directory.
+
+LoRA File Discovery is configured to find `.safetensors` files. A dedicated testing directory makes it easy to control which LoRAs are included without changing your primary model collection.
+
+### Stop a sweep
+
+Stopping only the current generation may allow the rest of the sweep to continue.
+
+1. Turn off **auto_queue** on D2 XY Plot.
+2. Clear the pending queue.
+3. Interrupt the currently running generation, if any.
+4. Wait until the queue is idle.
+5. Reset the D2 XY Plot index before the next independent sweep, and enable auto-queue again when ready to run.
+
+Images already saved are not removed. A new sweep will not automatically skip images from an earlier partial run.
+
+### Workflow layout
+
+Most users only need **Global Test Settings**, **Prompts**, **Model Loader**, and the D2 XY Plot reset and auto-queue controls in **Test Matrix**. Matrix Prep and Matrix Decode are native subgraphs containing the internal processing nodes. Render and Save are ready to use without changing them.
+
+When editing the workflow, try searching ComfyUI Settings for **Link Render Mode** and selecting **Straight**. The workflow is designed to remain usable with ordinary spline links, but straight links may make dense routing easier to follow. This is a visual preference and does not change generation results.
 
 ### Sweep order and size
 
@@ -61,7 +92,7 @@ For example, five LoRA checkpoints, three strengths, four active prompts, and fo
 5 LoRAs × 3 strengths × 4 prompts × 4 seeds = 240 images
 ```
 
-Enter strengths as comma-, space-, or newline-separated numbers, such as `0.6, 0.8, 1.0`. Negative strengths, zero, and strengths above 1.0 are accepted. Leaving the field empty uses `1.0`. Percentage notation and range expressions are not supported.
+Enter an explicit list of strengths separated by commas, spaces, or newlines, such as `0.6, 0.8, 1.0`. Finite negative strengths, zero, and strengths above 1.0 are accepted. Leaving the field empty uses `1.0`. Percentages, ranges such as `0.4-0.8`, natural-language instructions, NaN, and infinity are not supported. A strength of zero is a useful comparison against the base checkpoint.
 
 ### Prompts, negatives, and resolutions
 
@@ -77,7 +108,7 @@ All ten prompt nodes should remain connected. Prompt indices are based on the in
 
 Use the `increment` seed mode on D2 XY Seed2 to generate a predictable sequence from the initial seed. Keep the base checkpoint, VAE, sampler, scheduler, steps, CFG, prompts, resolutions, and seeds consistent when comparing LoRAs or training epochs.
 
-The same seed does not guarantee identical output across different resolutions, hardware, or software environments. The purpose is to control variables within a test, not to guarantee universal pixel-for-pixel reproducibility.
+Seed indices are one-based positions in the generated list, not the numeric seed values. The same seed does not guarantee identical output across different resolutions, hardware, or software environments. The purpose is to control variables within a test, not to guarantee universal pixel-for-pixel reproducibility.
 
 ## Output filenames
 
@@ -93,7 +124,7 @@ For example:
 Example_v01-000020__0.8__p03__s0002_00001_.png
 ```
 
-This identifies the LoRA file, strength, third prompt slot, and second seed in the generated seed list. The final `_00001_` is ComfyUI's native SaveImage counter, not the seed index.
+This identifies the LoRA file, strength, third prompt slot, and second seed in the generated seed list. The final `_00001_` is ComfyUI's native SaveImage counter, not the seed index. Resolution and the full numeric seed are intentionally omitted from the default prefix, but either can be included using the fields below.
 
 Available format fields:
 
@@ -126,7 +157,15 @@ The built-in presets are intended as a convenient starting point for SDXL-class 
 | Wide Landscape | 1344 × 768 |
 | Ultrawide Landscape | 1536 × 640 |
 
-To use your own presets, create `lora_test_dimensions.json` in the root of `ComfyUI-Testbench/` (alongside `__init__.py`). The file is a JSON array of label/value entries:
+### Custom presets
+
+The default presets work without creating a file. To customize them:
+
+1. Copy [`lora_test_dimensions.example.json`](lora_test_dimensions.example.json) in the package root to `lora_test_dimensions.json` (alongside `__init__.py`).
+2. Edit the labels, dimensions, and ordering as desired.
+3. Restart ComfyUI and refresh the browser.
+
+The override is a JSON array of label/value entries. Here is a minimal example:
 
 ```json
 [
@@ -135,35 +174,23 @@ To use your own presets, create `lora_test_dimensions.json` in the root of `Comf
 ]
 ```
 
-A valid custom file replaces the default list rather than extending it. If no valid package-local file exists, Testbench checks for the older `custom_nodes/lora_test_dimensions.json` and then an optional KJNodes `custom_dimensions.json` before using built-in presets. An invalid file generates a server log warning and falls back to the next source. KJNodes is not required. Width and height must be multiples of eight between 16 and 16384; these are input validation limits, not a guarantee that your model or hardware supports every size. Restart ComfyUI and refresh its interface after editing presets.
+A valid custom file completely replaces the built-in list, preserving the order in the JSON. Both the global resolution selector and each prompt use the same presets; prompt selectors also offer `Use global`. Labels must be nonempty and unique, and `Use global` is reserved. Width and height must be multiples of eight between 16 and 16384. These validation limits do not guarantee that every size is supported by your model or GPU.
+
+The example is not loaded automatically. If the local override is missing or invalid, Testbench uses the built-in presets; invalid files produce a warning in the ComfyUI server log. No other custom-node package or parent-directory preset files are read. The user-specific file is ignored by Git, so the example can be updated independently of personal settings. If you remove or rename a preset referenced in an existing workflow, reselect a valid resolution after restarting.
 
 ## Troubleshooting
 
-- **Missing nodes:** Check that Testbench and all three workflow dependencies are installed and restart ComfyUI.
-- **No LoRA files found:** Verify the directory path, file permissions, and discovery filter.
-- **No active prompts:** Enter a positive prompt in at least one connected prompt box.
-- **Unexpected prompt numbering:** Check the input connections in Matrix Prep rather than the visible node titles.
-- **Sweep starts partway through:** Reset the D2 XY Plot index before queueing.
-- **Stopping a sweep:** Clear the pending queue first, then interrupt the current generation.
-
-## Upgrade from the pre-release version
-
-The custom node IDs have changed to a stable `Testbench` namespace. Workflows created with the original unprefixed IDs need migration once; old IDs are deliberately not registered as aliases. Existing generated images are unaffected, but their embedded workflows still reference the original IDs.
-
-The strength list is now a required connected string input, not a widget on the matrix-preparation node. The supplied workflow already connects it to Global Test Settings.
-
-1. Export your latest workflow as canvas JSON while the old nodes are still installed.
-2. Replace the package files and **remove** the old `nodes/lora_strength_sweep.py`. If you have a separately installed standalone `lora_strength_sweep` custom node, remove it from the active `custom_nodes` directory after backing it up.
-3. From the Testbench repository, run the migration script against your export:
-
-   ```sh
-   python3 scripts/migrate_workflow.py old_workflow.json migrated_workflow.json
-   ```
-
-   This creates a new file and never overwrites the original. It preserves positions, connected slots, prompts, and settings. If a legacy strength widget is unconnected, connect a string primitive to it in the old workflow before migrating. The supplied example workflow has already been migrated.
-
-4. Restart ComfyUI, refresh your browser, and load the migrated workflow.
-5. Reset D2 XY Plot, run a small sweep, and confirm filenames and generated image settings.
+| Problem | What to check |
+| --- | --- |
+| Missing nodes | Install Testbench and all three workflow dependencies, then restart ComfyUI and refresh. |
+| No LoRA filenames received | Check **Global Test Settings → LoRA directory**, file permissions, matching `.safetensors` files, and the LoRA File Discovery filter and connection. |
+| No active prompts | Enter positive text in at least one connected prompt box. |
+| Invalid strength list | Supply explicit finite numbers separated by commas, spaces, or newlines; clear the field for a single test at 1.0. |
+| Unexpected prompt numbering | Check the order of the connected inputs in Matrix Prep; changing the prompt box title does not change its filename index. |
+| Sweep starts partway through | Reset D2 XY Plot before starting an independent sweep. |
+| Sweep continues after interrupting | Follow the [stop a sweep](#stop-a-sweep) steps above. |
+| Unknown resolution preset | Check the local override, restart and refresh, then reselect a valid preset. |
+| Workflow connections look wrong after updating | Restart, refresh, and open the matching workflow JSON as a fresh file instead of reusing an earlier open tab. |
 
 ## Development
 
@@ -178,7 +205,7 @@ The root `__init__.py` exports the node registry. Nodes are grouped by responsib
 | `output.py` | Portable output filename formatting |
 | `settings.py` | Native VAE, sampler, and scheduler selectors |
 
-Keep serialized node IDs stable after publication. Display names and menu categories can be changed without renaming the serialized node ID. User-configurable values use widgets; internal processing inputs use sockets.
+Keep serialized node IDs, input names, and output positions stable after publication. Display names and menu categories can be changed without renaming the serialized node ID. User-configurable values use widgets; internal processing inputs use sockets. Coordinate any necessary interface changes with workflow links and regression tests, since existing workflows may depend on positional sockets.
 
 Run the backend and workflow-structure regression tests with the standard Python library:
 
@@ -186,7 +213,11 @@ Run the backend and workflow-structure regression tests with the standard Python
 python3 -m unittest discover -s tests -v
 ```
 
-The tests do not need ComfyUI, CUDA, models, or third-party node packs. Native loader and sampler interfaces are mocked; actual generation and frontend behavior still require a smoke test in ComfyUI.
+The tests do not need ComfyUI, CUDA, models, or third-party node packs. Native loader and sampler interfaces are mocked. GitHub Actions runs the same suite on pushes to `main`, pull requests targeting `main`, and manual runs, using a Linux Python-version matrix and Windows.
+
+The suite covers strength parsing and ordering, prompt slot retention, negative composition, per-prompt resolutions, file naming, seed indexing, and workflow connection integrity. These checks do not replace a real ComfyUI smoke test: validate the graph in the frontend, generate a small matrix, and verify cancellation, index reset, settings, and filenames before a release.
+
+The `pyproject.toml` contains the Comfy Registry metadata. Testbench is installed as a ComfyUI custom-node package, not as a standalone PyPI application. Registry publishing is triggered by an explicit release tag matching the version in `pyproject.toml`. Ordinary code pushes do not publish. See the [contribution guide in the repository](https://github.com/draven-sol/ComfyUI-Testbench/blob/main/CONTRIBUTING.md) for development checks and the release process.
 
 ## Scope and contributions
 
